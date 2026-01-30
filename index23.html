@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario Interactivo Colombia 2026</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .stats-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .month-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .month-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .month-header {
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-weight: bold;
+            color: #7f8c8d;
+            font-size: 0.85em;
+            padding: 8px 0;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            font-weight: 500;
+        }
+
+        .day:not(.empty):not(.holiday):hover {
+            background: #e8eaf6;
+            transform: scale(1.1);
+            border-color: #667eea;
+        }
+
+        .day.empty {
+            cursor: default;
+        }
+
+        .day.holiday {
+            background: #ffebee;
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .day.holiday:hover {
+            background: #ffcdd2;
+            transform: scale(1.1);
+        }
+
+        .day.selected-6h {
+            background: #2196F3;
+            color: white;
+            border-color: #1976D2;
+        }
+
+        .day.selected-4h {
+            background: #9C27B0;
+            color: white;
+            border-color: #7B1FA2;
+        }
+
+        .day.selected-3h {
+            background: #4CAF50;
+            color: white;
+            border-color: #388E3C;
+        }
+
+        .day.selected-2h {
+            background: #757575;
+            color: white;
+            border-color: #616161;
+        }
+
+        .day.weekend {
+            background: #f5f5f5;
+        }
+
+        .duration-selector {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            min-width: 350px;
+        }
+
+        .duration-selector.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -45%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        .selector-title {
+            text-align: center;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .duration-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .duration-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .duration-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .duration-btn.h6 {
+            background: #2196F3;
+        }
+
+        .duration-btn.h4 {
+            background: #9C27B0;
+        }
+
+        .duration-btn.h3 {
+            background: #4CAF50;
+        }
+
+        .duration-btn.h2 {
+            background: #757575;
+        }
+
+        .cancel-btn {
+            width: 100%;
+            padding: 12px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .cancel-btn:hover {
+            background: #bdbdbd;
+        }
+
+        .selected-days-list {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .selected-day-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border-left: 4px solid;
+        }
+
+        .selected-day-item.h6 { border-color: #2196F3; }
+        .selected-day-item.h4 { border-color: #9C27B0; }
+        .selected-day-item.h3 { border-color: #4CAF50; }
+        .selected-day-item.h2 { border-color: #757575; }
+
+        .day-info {
+            flex: 1;
+        }
+
+        .day-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .day-duration {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .remove-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            background: #c0392b;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .duration-selector {
+                min-width: 90%;
+            }
+        }
+
+        .holiday-tooltip {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 6px;
+            height: 6px;
+            background: #c62828;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 Calendario Colombia 2026</h1>
+        <p class="subtitle">Planifica tus horas de trabajo seleccionando días y duraciones</p>
+
+        <div class="stats-container">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Días Seleccionados</div>
+                    <div class="stat-value" id="totalDays">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Horas (6h)</div>
+                    <div class="stat-value" id="total6h">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Horas (4h)</div>
+                    <div class="stat-value" id="total4h">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Horas (3h)</div>
+                    <div class="stat-value" id="total3h">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Horas (2h)</div>
+                    <div class="stat-value" id="total2h">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total General</div>
+                    <div class="stat-value" id="totalHours">0h</div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2196F3;"></div>
+                    <span>6 horas</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #9C27B0;"></div>
+                    <span>4 horas</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4CAF50;"></div>
+                    <span>3 horas</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #757575;"></div>
+                    <span>2 horas</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffebee; border-color: #c62828;"></div>
+                    <span>Festivo</span>
+                </div>
+            </div>
+
+            <div class="selected-days-list" id="selectedDaysList" style="display: none;">
+                <h3 style="margin-bottom: 15px; color: #2c3e50;">Días Seleccionados:</h3>
+                <div id="selectedDaysContent"></div>
+            </div>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="duration-selector" id="durationSelector">
+        <h3 class="selector-title">Selecciona la duración</h3>
+        <div class="duration-buttons">
+            <button class="duration-btn h6" onclick="selectDuration(6)">6 horas</button>
+            <button class="duration-btn h4" onclick="selectDuration(4)">4 horas</button>
+            <button class="duration-btn h3" onclick="selectDuration(3)">3 horas</button>
+            <button class="duration-btn h2" onclick="selectDuration(2)">2 horas</button>
+        </div>
+        <button class="cancel-btn" onclick="cancelSelection()">Cancelar</button>
+    </div>
+
+    <script>
+        // Días festivos en Colombia 2026
+        const holidays = {
+            '2026-01-01': 'Año Nuevo',
+            '2026-01-12': 'Día de los Reyes Magos',
+            '2026-03-23': 'Día de San José',
+            '2026-04-02': 'Jueves Santo',
+            '2026-04-03': 'Viernes Santo',
+            '2026-05-01': 'Día del Trabajo',
+            '2026-05-18': 'Ascensión del Señor',
+            '2026-06-08': 'Corpus Christi',
+            '2026-06-15': 'Sagrado Corazón de Jesús',
+            '2026-06-29': 'San Pedro y San Pablo',
+            '2026-07-20': 'Día de la Independencia',
+            '2026-08-07': 'Batalla de Boyacá',
+            '2026-08-17': 'Asunción de la Virgen',
+            '2026-10-12': 'Día de la Raza',
+            '2026-11-02': 'Todos los Santos',
+            '2026-11-16': 'Independencia de Cartagena',
+            '2026-12-08': 'Inmaculada Concepción',
+            '2026-12-25': 'Navidad'
+        };
+
+        const monthNames = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        ];
+
+        const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const fullDayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+        let selectedDays = {};
+        let currentSelectedDay = null;
+
+        function initCalendar() {
+            const calendarGrid = document.getElementById('calendarGrid');
+            
+            for (let month = 0; month < 12; month++) {
+                const monthContainer = document.createElement('div');
+                monthContainer.className = 'month-container';
+
+                const monthHeader = document.createElement('div');
+                monthHeader.className = 'month-header';
+                monthHeader.textContent = monthNames[month];
+                monthContainer.appendChild(monthHeader);
+
+                const weekdays = document.createElement('div');
+                weekdays.className = 'weekdays';
+                dayNames.forEach(day => {
+                    const weekday = document.createElement('div');
+                    weekday.className = 'weekday';
+                    weekday.textContent = day;
+                    weekdays.appendChild(weekday);
+                });
+                monthContainer.appendChild(weekdays);
+
+                const daysContainer = document.createElement('div');
+                daysContainer.className = 'days';
+
+                const firstDay = new Date(2026, month, 1).getDay();
+                const daysInMonth = new Date(2026, month + 1, 0).getDate();
+
+                // Días vacíos al inicio
+                for (let i = 0; i < firstDay; i++) {
+                    const emptyDay = document.createElement('div');
+                    emptyDay.className = 'day empty';
+                    daysContainer.appendChild(emptyDay);
+                }
+
+                // Días del mes
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dayElement = document.createElement('div');
+                    const date = new Date(2026, month, day);
+                    const dateStr = `2026-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    
+                    dayElement.className = 'day';
+                    dayElement.textContent = day;
+                    dayElement.dataset.date = dateStr;
+                    dayElement.dataset.day = day;
+                    dayElement.dataset.month = month;
+
+                    // Marcar fines de semana
+                    if (date.getDay() === 0 || date.getDay() === 6) {
+                        dayElement.classList.add('weekend');
+                    }
+
+                    // Marcar festivos
+                    if (holidays[dateStr]) {
+                        dayElement.classList.add('holiday');
+                        dayElement.title = holidays[dateStr];
+                        const tooltip = document.createElement('div');
+                        tooltip.className = 'holiday-tooltip';
+                        dayElement.appendChild(tooltip);
+                    }
+
+                    dayElement.addEventListener('click', () => selectDay(dateStr, dayElement));
+                    daysContainer.appendChild(dayElement);
+                }
+
+                monthContainer.appendChild(daysContainer);
+                calendarGrid.appendChild(monthContainer);
+            }
+        }
+
+        function selectDay(dateStr, element) {
+            if (selectedDays[dateStr]) {
+                // Si ya está seleccionado, quitar selección
+                delete selectedDays[dateStr];
+                element.className = element.className.replace(/selected-\d+h/g, '').trim();
+                if (element.classList.contains('holiday')) {
+                    element.classList.add('holiday');
+                }
+                if (element.querySelector('.day').classList.contains('weekend')) {
+                    element.classList.add('weekend');
+                }
+                updateStats();
+            } else {
+                // Mostrar selector de duración
+                currentSelectedDay = { dateStr, element };
+                document.getElementById('overlay').classList.add('active');
+                document.getElementById('durationSelector').classList.add('active');
+            }
+        }
+
+        function selectDuration(hours) {
+            if (currentSelectedDay) {
+                const { dateStr, element } = currentSelectedDay;
+                const date = new Date(dateStr);
+                const dayName = fullDayNames[date.getDay()];
+                const dayNum = date.getDate();
+                const monthName = monthNames[date.getMonth()];
+
+                selectedDays[dateStr] = {
+                    hours,
+                    dayName,
+                    dayNum,
+                    monthName,
+                    dateStr
+                };
+
+                element.className = element.className.replace(/selected-\d+h/g, '').trim();
+                element.classList.add(`selected-${hours}h`);
+                
+                updateStats();
+                cancelSelection();
+            }
+        }
+
+        function cancelSelection() {
+            currentSelectedDay = null;
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('durationSelector').classList.remove('active');
+        }
+
+        function removeDay(dateStr) {
+            const element = document.querySelector(`[data-date="${dateStr}"]`);
+            if (element) {
+                element.className = element.className.replace(/selected-\d+h/g, '').trim();
+                if (holidays[dateStr]) {
+                    element.classList.add('holiday');
+                }
+                const date = new Date(dateStr);
+                if (date.getDay() === 0 || date.getDay() === 6) {
+                    element.classList.add('weekend');
+                }
+            }
+            delete selectedDays[dateStr];
+            updateStats();
+        }
+
+        function updateStats() {
+            let total6h = 0, total4h = 0, total3h = 0, total2h = 0;
+            
+            Object.values(selectedDays).forEach(day => {
+                if (day.hours === 6) total6h += 6;
+                if (day.hours === 4) total4h += 4;
+                if (day.hours === 3) total3h += 3;
+                if (day.hours === 2) total2h += 2;
+            });
+
+            const totalDays = Object.keys(selectedDays).length;
+            const totalHours = total6h + total4h + total3h + total2h;
+
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('total6h').textContent = total6h;
+            document.getElementById('total4h').textContent = total4h;
+            document.getElementById('total3h').textContent = total3h;
+            document.getElementById('total2h').textContent = total2h;
+            document.getElementById('totalHours').textContent = totalHours + 'h';
+
+            // Actualizar lista de días seleccionados
+            updateSelectedDaysList();
+        }
+
+        function updateSelectedDaysList() {
+            const listContainer = document.getElementById('selectedDaysList');
+            const contentContainer = document.getElementById('selectedDaysContent');
+            
+            if (Object.keys(selectedDays).length === 0) {
+                listContainer.style.display = 'none';
+                return;
+            }
+
+            listContainer.style.display = 'block';
+            contentContainer.innerHTML = '';
+
+            // Ordenar por fecha
+            const sortedDays = Object.entries(selectedDays).sort((a, b) => 
+                new Date(a[0]) - new Date(b[0])
+            );
+
+            sortedDays.forEach(([dateStr, day]) => {
+                const item = document.createElement('div');
+                item.className = `selected-day-item h${day.hours}`;
+                item.innerHTML = `
+                    <div class="day-info">
+                        <div class="day-name">${day.dayName}, ${day.dayNum} de ${day.monthName}</div>
+                        <div class="day-duration">${day.hours} horas</div>
+                    </div>
+                    <button class="remove-btn" onclick="removeDay('${dateStr}')">✕</button>
+                `;
+                contentContainer.appendChild(item);
+            });
+        }
+
+        // Cerrar selector al hacer clic en overlay
+        document.getElementById('overlay').addEventListener('click', cancelSelection);
+
+        // Inicializar calendario
+        initCalendar();
+        updateStats();
+    </script>
+</body>
+</html>

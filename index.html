@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador Académico Multi-Docente 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #dc2626;
+            --accent: #f59e0b;
+            --success: #059669;
+            --bg-main: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --festivo: #fef2f2;
+            --festivo-border: #fca5a5;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-main);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            padding: 48px 24px;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 4vw, 3.2rem);
+            font-weight: 900;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.95rem, 2vw, 1.15rem);
+            opacity: 0.95;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 32px 20px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 28px;
+            margin-top: -40px;
+            position: relative;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .panel-header {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 12px;
+        }
+
+        .docentes-list {
+            margin-bottom: 24px;
+        }
+
+        .docente-card {
+            background: var(--bg-main);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .docente-card:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .docente-card.active {
+            border-color: var(--primary);
+            background: #eff6ff;
+            box-shadow: var(--shadow-md);
+        }
+
+        .docente-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .docente-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+
+        .docente-color {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 2px solid white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .docente-info {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .docente-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-mini {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-edit {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-delete {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-mini:hover {
+            opacity: 0.85;
+            transform: scale(1.05);
+        }
+
+        .btn-add-docente {
+            width: 100%;
+            padding: 14px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-add-docente:hover {
+            background: #047857;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            background: var(--bg-main);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        .form-input:disabled {
+            background: #e2e8f0;
+            cursor: not-allowed;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .day-checkbox {
+            display: none;
+        }
+
+        .day-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            background: white;
+        }
+
+        .day-label:hover {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+
+        .day-checkbox:checked + .day-label {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            font-weight: 700;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:hover {
+            background: #b91c1c;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--success);
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #047857;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .summary {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            border-radius: 14px;
+            padding: 22px;
+            margin-top: 24px;
+            display: none;
+        }
+
+        .summary.show {
+            display: block;
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .summary-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .summary-item {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-bottom: 4px;
+        }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .calendar-section {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .calendar-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .view-btn {
+            padding: 10px 18px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .view-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .view-btn:hover:not(.active) {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-btn:hover {
+            background: var(--secondary);
+            transform: scale(1.1);
+        }
+
+        .current-month {
+            font-weight: 700;
+            font-size: 1.1rem;
+            min-width: 130px;
+            text-align: center;
+        }
+
+        .calendar-views {
+            margin-top: 20px;
+        }
+
+        .calendar-view {
+            display: none;
+        }
+
+        .calendar-view.active {
+            display: block;
+        }
+
+        .calendar-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 22px;
+        }
+
+        .month-container {
+            background: var(--bg-main);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .month-header {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: 600;
+            padding: 8px 4px;
+            color: var(--primary);
+            font-size: 0.8rem;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            position: relative;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+        }
+
+        .calendar-day.regular {
+            background: white;
+            border-color: var(--border);
+        }
+
+        .calendar-day.weekend {
+            background: #f8fafc;
+            color: var(--text-light);
+        }
+
+        .calendar-day.festivo {
+            background: var(--festivo);
+            border-color: var(--festivo-border);
+            color: var(--secondary);
+            font-weight: 700;
+        }
+
+        .calendar-day.festivo::after {
+            content: '🎉';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 0.6rem;
+        }
+
+        .calendar-day.jornada {
+            border-width: 3px;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+
+        .calendar-day.multiple-jornadas {
+            background: linear-gradient(135deg, 
+                var(--jornada-color-1, #3b82f6) 0%, 
+                var(--jornada-color-1, #3b82f6) 50%, 
+                var(--jornada-color-2, #f59e0b) 50%, 
+                var(--jornada-color-2, #f59e0b) 100%);
+            color: white;
+            font-weight: 700;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 2px solid var(--border);
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--primary);
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 12px;
+        }
+
+        .color-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+
+        .color-option.selected {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
+            transform: scale(1.15);
+        }
+
+        .alert {
+            background: #fef3c7;
+            border: 2px solid #fbbf24;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: none;
+            font-size: 0.9rem;
+            color: #92400e;
+        }
+
+        .alert.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.05) 0%, rgba(245, 158, 11, 0.05) 100%);
+            border-left: 4px solid var(--accent);
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 32px 20px;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .calendar-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .days-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .modal-content {
+                padding: 24px;
+            }
+        }
+
+        .docente-legend {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid var(--border);
+        }
+
+        .docente-legend-title {
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .export-section {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-export {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PLANEADOR INSTRUCTORES</h1>
+        <p class="subtitle">Pablo Ortiz</p>
+    </div>
+
+    <div class="container">
+        <div class="main-grid">
+            <!-- Panel Lateral -->
+            <div>
+                <div class="panel">
+                    <h2 class="panel-header">👥 Instructores</h2>
+
+                    <div class="docentes-list" id="docentesList"></div>
+
+                    <button class="btn-add-docente" id="btnAddDocente">
+                        <span>➕</span>
+                        <span>Agregar Instructor</span>
+                    </button>
+                </div>
+
+                <div class="panel" style="margin-top: 20px;" id="configPanel">
+                    <h2 class="panel-header">⚙️ Configuración</h2>
+
+                    <div class="info-banner">
+                        <strong>💡 Selecciona un Instrictor</strong> para configurar su planificación
+                    </div>
+
+                    <div class="alert" id="alertBox">
+                        <span id="alertText"></span>
+                    </div>
+
+                    <form id="plannerForm">
+                        <div class="form-group">
+                            <label class="form-label" for="numJornadas">📊 Número de Jornadas</label>
+                            <input type="number" id="numJornadas" class="form-input" min="1" max="365" value="40" required disabled>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="startDate">📅 Fecha de Inicio</label>
+                            <input type="date" id="startDate" class="form-input" required min="2026-01-01" max="2026-12-31" disabled>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="endDate">📅 Fecha de Fin (Calculada)</label>
+                            <input type="date" id="endDate" class="form-input" disabled>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">📆 Selecciones los Días de Trabajo</label>
+                            <div class="days-grid">
+                                <input type="checkbox" id="day1" name="workday" value="1" class="day-checkbox" checked disabled>
+                                <label for="day1" class="day-label">Lun</label>
+
+                                <input type="checkbox" id="day2" name="workday" value="2" class="day-checkbox" checked disabled>
+                                <label for="day2" class="day-label">Mar</label>
+
+                                <input type="checkbox" id="day3" name="workday" value="3" class="day-checkbox" checked disabled>
+                                <label for="day3" class="day-label">Mié</label>
+
+                                <input type="checkbox" id="day4" name="workday" value="4" class="day-checkbox" checked disabled>
+                                <label for="day4" class="day-label">Jue</label>
+
+                                <input type="checkbox" id="day5" name="workday" value="5" class="day-checkbox" checked disabled>
+                                <label for="day5" class="day-label">Vie</label>
+
+                                <input type="checkbox" id="day6" name="workday" value="6" class="day-checkbox" disabled>
+                                <label for="day6" class="day-label">Sáb</label>
+
+                                <input type="checkbox" id="day0" name="workday" value="0" class="day-checkbox" disabled>
+                                <label for="day0" class="day-label">Dom</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="hoursPerDay">⏱️ Horas por Jornada</label>
+                            <input type="number" id="hoursPerDay" class="form-input" min="0.5" max="12" step="0.5" value="6" required disabled>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" disabled id="btnCalcular">
+                            <span>🚀</span>
+                            <span>Calcular Planificación</span>
+                        </button>
+
+                        <div class="export-section">
+                            <button type="button" class="btn btn-secondary btn-export" id="exportDocenteBtn" disabled>
+                                <span>📄</span>
+                                <span>Exportar Docente</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-export" id="exportAllBtn" disabled>
+                                <span>📊</span>
+                                <span>Exportar Todos</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="summary" id="summary">
+                        <h3 class="summary-title">📈 Resumen</h3>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <div class="summary-label">Jornadas</div>
+                                <div class="summary-value" id="totalJornadas">0</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">Total Horas</div>
+                                <div class="summary-value" id="totalHoras">0</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">Inicio</div>
+                                <div class="summary-value" style="font-size: 1rem;" id="inicioDisplay">-</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">Fin</div>
+                                <div class="summary-value" style="font-size: 1rem;" id="finDisplay">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendario -->
+            <div class="calendar-section">
+                <div class="calendar-header">
+                    <h2 class="calendar-title">📆 Calendario Compartido</h2>
+                    <div class="view-controls">
+                        <button class="view-btn active" data-view="monthly">Vista Mensual</button>
+                        <button class="view-btn" data-view="annual">Vista Anual</button>
+                    </div>
+                </div>
+
+                <div class="calendar-views">
+                    <div id="monthlyView" class="calendar-view active">
+                        <div class="calendar-nav" style="margin-bottom: 20px;">
+                            <button class="nav-btn" id="prevMonth">◀</button>
+                            <span class="current-month" id="currentMonthName">Enero</span>
+                            <button class="nav-btn" id="nextMonth">▶</button>
+                        </div>
+                        <div id="singleCalendar"></div>
+                    </div>
+
+                    <div id="annualView" class="calendar-view">
+                        <div class="calendar-wrapper" id="calendarWrapper"></div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-box" style="background: var(--festivo); border-color: var(--festivo-border);"></div>
+                        <span>Festivo Nacional</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box" style="background: #f8fafc; border-color: var(--border);"></div>
+                        <span>Fin de Semana</span>
+                    </div>
+                </div>
+
+                <div class="docente-legend" id="docenteLegend">
+                    <div class="docente-legend-title">Docentes Programados:</div>
+                    <div class="legend" id="docenteColors"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Agregar/Editar Docente -->
+    <div class="modal" id="docenteModal">
+        <div class="modal-content">
+            <h3 class="modal-header" id="modalTitle">➕ Nuevo Docente</h3>
+
+            <form id="docenteForm">
+                <div class="form-group">
+                    <label class="form-label" for="docenteNombre">👤 Nombre del Docente</label>
+                    <input type="text" id="docenteNombre" class="form-input" required placeholder="Ej: María García">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">🎨 Color de Identificación</label>
+                    <div class="color-picker-grid" id="colorPicker"></div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <span>💾</span>
+                        <span>Guardar</span>
+                    </button>
+                    <button type="button" class="btn" style="flex: 1; background: #64748b; color: white;" id="btnCancelModal">
+                        <span>❌</span>
+                        <span>Cancelar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Festivos Colombia 2026
+        const holidays = {
+            '2026-01-01': 'Año Nuevo',
+            '2026-01-12': 'Día de los Reyes Magos',
+            '2026-03-23': 'Día de San José',
+            '2026-04-02': 'Jueves Santo',
+            '2026-04-03': 'Viernes Santo',
+            '2026-05-01': 'Día del Trabajo',
+            '2026-05-18': 'Ascensión del Señor',
+            '2026-06-08': 'Corpus Christi',
+            '2026-06-15': 'Sagrado Corazón de Jesús',
+            '2026-06-29': 'San Pedro y San Pablo',
+            '2026-07-20': 'Día de la Independencia',
+            '2026-08-07': 'Batalla de Boyacá',
+            '2026-08-17': 'Asunción de la Virgen',
+            '2026-10-12': 'Día de la Raza',
+            '2026-11-02': 'Todos los Santos',
+            '2026-11-16': 'Independencia de Cartagena',
+            '2026-12-08': 'Inmaculada Concepción',
+            '2026-12-25': 'Navidad'
+        };
+
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                           'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        const colors = [
+            '#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', 
+            '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16',
+            '#06b6d4', '#f43f5e', '#8b5cf6', '#eab308', '#22c55e'
+        ];
+
+        let docentes = [];
+        let currentDocenteId = null;
+        let editingDocenteId = null;
+        let currentMonth = 0;
+
+        // Formatear fecha
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Calcular jornadas
+        function calculateWorkDays(startDate, numJornadas, selectedDays) {
+            const workDays = new Set();
+            let jornadasCount = 0;
+            let currentDate = new Date(startDate);
+            const maxIterations = 1000;
+            let iterations = 0;
+
+            while (jornadasCount < numJornadas && iterations < maxIterations) {
+                const dateStr = formatDate(currentDate);
+                const dayOfWeek = currentDate.getDay();
+
+                if (selectedDays.has(dayOfWeek) && !holidays[dateStr]) {
+                    workDays.add(dateStr);
+                    jornadasCount++;
+                }
+
+                currentDate.setDate(currentDate.getDate() + 1);
+                iterations++;
+            }
+
+            return { workDays, endDate: new Date(currentDate.getTime() - 86400000) };
+        }
+
+        // Renderizar lista de docentes
+        function renderDocentesList() {
+            const list = document.getElementById('docentesList');
+            
+            if (docentes.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: var(--text-light); padding: 20px;">No hay docentes agregados</p>';
+                return;
+            }
+
+            list.innerHTML = docentes.map(d => `
+                <div class="docente-card ${d.id === currentDocenteId ? 'active' : ''}" onclick="selectDocente(${d.id})">
+                    <div class="docente-header">
+                        <div class="docente-name">${d.nombre}</div>
+                        <div class="docente-color" style="background: ${d.color};"></div>
+                    </div>
+                    ${d.planificacion ? `
+                        <div class="docente-info">
+                            <div><strong>${d.planificacion.numJornadas}</strong> jornadas</div>
+                            <div><strong>${d.planificacion.totalHoras}</strong> horas</div>
+                        </div>
+                    ` : ''}
+                    <div class="docente-actions">
+                        <button class="btn-mini btn-edit" onclick="event.stopPropagation(); editDocente(${d.id})">✏️ Editar</button>
+                        <button class="btn-mini btn-delete" onclick="event.stopPropagation(); deleteDocente(${d.id})">🗑️ Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Seleccionar docente
+        function selectDocente(id) {
+            currentDocenteId = id;
+            const docente = docentes.find(d => d.id === id);
+            
+            // Actualizar UI
+            renderDocentesList();
+            
+            // Habilitar formulario
+            enableForm();
+
+            // Cargar datos si existen
+            if (docente.planificacion) {
+                document.getElementById('numJornadas').value = docente.planificacion.numJornadas;
+                document.getElementById('startDate').value = docente.planificacion.startDate;
+                document.getElementById('endDate').value = docente.planificacion.endDate;
+                document.getElementById('hoursPerDay').value = docente.planificacion.hoursPerDay;
+
+                // Cargar días
+                document.querySelectorAll('input[name="workday"]').forEach(cb => {
+                    cb.checked = docente.planificacion.selectedDays.includes(parseInt(cb.value));
+                });
+
+                // Mostrar resumen
+                showSummary(docente.planificacion);
+            } else {
+                resetForm();
+            }
+
+            renderCalendars();
+            renderDocenteLegend();
+        }
+
+        // Habilitar formulario
+        function enableForm() {
+            document.getElementById('numJornadas').disabled = false;
+            document.getElementById('startDate').disabled = false;
+            document.getElementById('hoursPerDay').disabled = false;
+            document.querySelectorAll('input[name="workday"]').forEach(cb => cb.disabled = false);
+            document.getElementById('btnCalcular').disabled = false;
+        }
+
+        // Resetear formulario
+        function resetForm() {
+            document.getElementById('plannerForm').reset();
+            document.getElementById('numJornadas').value = 40;
+            document.getElementById('hoursPerDay').value = 6;
+            document.getElementById('startDate').value = '2026-01-13';
+            document.getElementById('endDate').value = '';
+            document.getElementById('summary').classList.remove('show');
+            document.querySelectorAll('input[name="workday"]').forEach((cb, i) => {
+                cb.checked = i >= 1 && i <= 5;
+            });
+        }
+
+        // Mostrar resumen
+        function showSummary(plan) {
+            document.getElementById('summary').classList.add('show');
+            document.getElementById('totalJornadas').textContent = plan.numJornadas;
+            document.getElementById('totalHoras').textContent = plan.totalHours;
+            document.getElementById('inicioDisplay').textContent = new Date(plan.startDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+            document.getElementById('finDisplay').textContent = new Date(plan.endDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+            document.getElementById('exportDocenteBtn').disabled = false;
+        }
+
+        // Renderizar calendarios
+        function renderMonthCalendar(month, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            const grid = document.createElement('div');
+            grid.className = 'calendar-grid';
+
+            dayNames.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day-header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+
+            const firstDay = new Date(2026, month, 1).getDay();
+            const daysInMonth = new Date(2026, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'calendar-day empty';
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                const date = new Date(2026, month, day);
+                const dateStr = formatDate(date);
+                const dayOfWeek = date.getDay();
+
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = day;
+
+                // Verificar festivo
+                if (holidays[dateStr]) {
+                    dayElement.className += ' festivo';
+                    dayElement.title = holidays[dateStr];
+                }
+                // Verificar jornadas de docentes
+                else {
+                    const docentesEnDia = docentes.filter(d => 
+                        d.planificacion && d.planificacion.workDays.has(dateStr)
+                    );
+
+                    if (docentesEnDia.length > 0) {
+                        dayElement.className += ' jornada';
+                        dayElement.style.borderColor = docentesEnDia[0].color;
+                        
+                        if (docentesEnDia.length > 1) {
+                            dayElement.className += ' multiple-jornadas';
+                            dayElement.style.background = `linear-gradient(135deg, ${docentesEnDia[0].color} 50%, ${docentesEnDia[1].color} 50%)`;
+                        } else {
+                            dayElement.style.background = docentesEnDia[0].color + '33';
+                            dayElement.style.color = docentesEnDia[0].color;
+                        }
+                        
+                        dayElement.title = docentesEnDia.map(d => d.nombre).join(', ');
+                    }
+                    // Fin de semana
+                    else if (dayOfWeek === 0 || dayOfWeek === 6) {
+                        dayElement.className += ' weekend';
+                    }
+                    // Día regular
+                    else {
+                        dayElement.className += ' regular';
+                    }
+                }
+
+                grid.appendChild(dayElement);
+            }
+
+            container.appendChild(grid);
+        }
+
+        function renderAllMonths() {
+            const wrapper = document.getElementById('calendarWrapper');
+            wrapper.innerHTML = '';
+
+            for (let month = 0; month < 12; month++) {
+                const monthDiv = document.createElement('div');
+                monthDiv.className = 'month-container';
+
+                const title = document.createElement('div');
+                title.className = 'month-header';
+                title.textContent = monthNames[month];
+                monthDiv.appendChild(title);
+
+                const grid = document.createElement('div');
+                grid.className = 'calendar-grid';
+
+                dayNames.forEach(day => {
+                    const header = document.createElement('div');
+                    header.className = 'day-header';
+                    header.textContent = day;
+                    grid.appendChild(header);
+                });
+
+                const firstDay = new Date(2026, month, 1).getDay();
+                const daysInMonth = new Date(2026, month + 1, 0).getDate();
+
+                for (let i = 0; i < firstDay; i++) {
+                    const empty = document.createElement('div');
+                    empty.className = 'calendar-day empty';
+                    grid.appendChild(empty);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dayElement = document.createElement('div');
+                    const date = new Date(2026, month, day);
+                    const dateStr = formatDate(date);
+                    const dayOfWeek = date.getDay();
+
+                    dayElement.className = 'calendar-day';
+                    dayElement.textContent = day;
+
+                    if (holidays[dateStr]) {
+                        dayElement.className += ' festivo';
+                        dayElement.title = holidays[dateStr];
+                    } else {
+                        const docentesEnDia = docentes.filter(d => 
+                            d.planificacion && d.planificacion.workDays.has(dateStr)
+                        );
+
+                        if (docentesEnDia.length > 0) {
+                            dayElement.className += ' jornada';
+                            dayElement.style.borderColor = docentesEnDia[0].color;
+                            
+                            if (docentesEnDia.length > 1) {
+                                dayElement.style.background = `linear-gradient(135deg, ${docentesEnDia[0].color} 50%, ${docentesEnDia[1].color} 50%)`;
+                            } else {
+                                dayElement.style.background = docentesEnDia[0].color + '33';
+                                dayElement.style.color = docentesEnDia[0].color;
+                            }
+                            
+                            dayElement.title = docentesEnDia.map(d => d.nombre).join(', ');
+                        } else if (dayOfWeek === 0 || dayOfWeek === 6) {
+                            dayElement.className += ' weekend';
+                        } else {
+                            dayElement.className += ' regular';
+                        }
+                    }
+
+                    grid.appendChild(dayElement);
+                }
+
+                monthDiv.appendChild(grid);
+                wrapper.appendChild(monthDiv);
+            }
+        }
+
+        function renderCalendars() {
+            renderMonthCalendar(currentMonth, 'singleCalendar');
+            renderAllMonths();
+        }
+
+        function renderDocenteLegend() {
+            const container = document.getElementById('docenteColors');
+            const programados = docentes.filter(d => d.planificacion);
+            
+            if (programados.length === 0) {
+                document.getElementById('docenteLegend').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('docenteLegend').style.display = 'block';
+            container.innerHTML = programados.map(d => `
+                <div class="legend-item">
+                    <div class="legend-box" style="background: ${d.color}; border-color: ${d.color};"></div>
+                    <span>${d.nombre}</span>
+                </div>
+            `).join('');
+        }
+
+        // Agregar docente
+        document.getElementById('btnAddDocente').addEventListener('click', () => {
+            editingDocenteId = null;
+            document.getElementById('modalTitle').textContent = '➕ Nuevo Docente';
+            document.getElementById('docenteNombre').value = '';
+            renderColorPicker();
+            document.getElementById('docenteModal').classList.add('show');
+        });
+
+        // Editar docente
+        function editDocente(id) {
+            editingDocenteId = id;
+            const docente = docentes.find(d => d.id === id);
+            document.getElementById('modalTitle').textContent = '✏️ Editar Docente';
+            document.getElementById('docenteNombre').value = docente.nombre;
+            renderColorPicker(docente.color);
+            document.getElementById('docenteModal').classList.add('show');
+        }
+
+        // Eliminar docente
+        function deleteDocente(id) {
+            if (confirm('¿Estás seguro de eliminar este docente?')) {
+                docentes = docentes.filter(d => d.id !== id);
+                if (currentDocenteId === id) {
+                    currentDocenteId = null;
+                    resetForm();
+                    document.querySelectorAll('#plannerForm input, #plannerForm button').forEach(el => el.disabled = true);
+                }
+                renderDocentesList();
+                renderCalendars();
+                renderDocenteLegend();
+                updateExportButtons();
+            }
+        }
+
+        // Color picker
+        function renderColorPicker(selectedColor = colors[0]) {
+            const picker = document.getElementById('colorPicker');
+            picker.innerHTML = colors.map(color => `
+                <div class="color-option ${color === selectedColor ? 'selected' : ''}" 
+                     style="background: ${color};" 
+                     data-color="${color}"
+                     onclick="selectColor('${color}')"></div>
+            `).join('');
+        }
+
+        function selectColor(color) {
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        // Guardar docente
+        document.getElementById('docenteForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const nombre = document.getElementById('docenteNombre').value.trim();
+            const selectedColor = document.querySelector('.color-option.selected');
+            const color = selectedColor ? selectedColor.dataset.color : colors[0];
+
+            if (!nombre) {
+                alert('Por favor ingresa un nombre');
+                return;
+            }
+
+            if (editingDocenteId !== null) {
+                const docente = docentes.find(d => d.id === editingDocenteId);
+                docente.nombre = nombre;
+                docente.color = color;
+            } else {
+                const newId = docentes.length > 0 ? Math.max(...docentes.map(d => d.id)) + 1 : 1;
+                docentes.push({
+                    id: newId,
+                    nombre,
+                    color,
+                    planificacion: null
+                });
+            }
+
+            document.getElementById('docenteModal').classList.remove('show');
+            renderDocentesList();
+            renderCalendars();
+            renderDocenteLegend();
+        });
+
+        // Cancelar modal
+        document.getElementById('btnCancelModal').addEventListener('click', () => {
+            document.getElementById('docenteModal').classList.remove('show');
+        });
+
+        // Calcular planificación
+        document.getElementById('plannerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            if (!currentDocenteId) return;
+
+            const numJornadas = parseInt(document.getElementById('numJornadas').value);
+            const startDate = document.getElementById('startDate').value;
+            const hoursPerDay = parseFloat(document.getElementById('hoursPerDay').value);
+
+            const selectedDays = new Set();
+            document.querySelectorAll('input[name="workday"]:checked').forEach(cb => {
+                selectedDays.add(parseInt(cb.value));
+            });
+
+            if (selectedDays.size === 0) {
+                showAlert('⚠️ Selecciona al menos un día de trabajo');
+                return;
+            }
+
+            const { workDays, endDate } = calculateWorkDays(startDate, numJornadas, selectedDays);
+            const totalHours = numJornadas * hoursPerDay;
+
+            document.getElementById('endDate').value = formatDate(endDate);
+
+            const docente = docentes.find(d => d.id === currentDocenteId);
+            docente.planificacion = {
+                numJornadas,
+                startDate,
+                endDate: formatDate(endDate),
+                hoursPerDay,
+                totalHours,
+                selectedDays: Array.from(selectedDays),
+                workDays
+            };
+
+            showSummary(docente.planificacion);
+            renderDocentesList();
+            renderCalendars();
+            renderDocenteLegend();
+            updateExportButtons();
+
+            showAlert('✅ Planificación calculada exitosamente');
+        });
+
+        // Exportar docente individual
+        document.getElementById('exportDocenteBtn').addEventListener('click', () => {
+            if (!currentDocenteId) return;
+
+            const docente = docentes.find(d => d.id === currentDocenteId);
+            if (!docente.planificacion) return;
+
+            exportDocenteToExcel(docente);
+        });
+
+        // Exportar todos
+        document.getElementById('exportAllBtn').addEventListener('click', () => {
+            exportAllToExcel();
+        });
+
+        function exportDocenteToExcel(docente) {
+            const dayNamesMap = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const plan = docente.planificacion;
+
+            const mainData = [
+                [`PLANIFICACIÓN ACADÉMICA - ${docente.nombre.toUpperCase()}`],
+                [''],
+                ['Configuración:'],
+                ['Docente:', docente.nombre],
+                ['Número de Jornadas:', plan.numJornadas],
+                ['Fecha de Inicio:', new Date(plan.startDate).toLocaleDateString('es-CO')],
+                ['Fecha de Fin:', new Date(plan.endDate).toLocaleDateString('es-CO')],
+                ['Horas por Jornada:', plan.hoursPerDay],
+                ['Total de Horas:', plan.totalHours],
+                ['Días de Trabajo:', plan.selectedDays.map(d => dayNamesMap[d]).join(', ')],
+                [''],
+                ['CALENDARIO DE JORNADAS'],
+                ['Fecha', 'Día de la Semana', 'Horas']
+            ];
+
+            Array.from(plan.workDays).sort().forEach(dateStr => {
+                const date = new Date(dateStr);
+                mainData.push([
+                    date.toLocaleDateString('es-CO'),
+                    dayNamesMap[date.getDay()],
+                    plan.hoursPerDay
+                ]);
+            });
+
+            const festivosData = [
+                ['FESTIVOS NACIONALES 2026'],
+                [''],
+                ['Fecha', 'Festivo']
+            ];
+
+            Object.entries(holidays).forEach(([date, name]) => {
+                festivosData.push([
+                    new Date(date).toLocaleDateString('es-CO'),
+                    name
+                ]);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws1 = XLSX.utils.aoa_to_sheet(mainData);
+            const ws2 = XLSX.utils.aoa_to_sheet(festivosData);
+
+            XLSX.utils.book_append_sheet(wb, ws1, 'Planificación');
+            XLSX.utils.book_append_sheet(wb, ws2, 'Festivos');
+
+            XLSX.writeFile(wb, `planificacion-${docente.nombre.replace(/\s+/g, '-').toLowerCase()}-2026.xlsx`);
+
+            showAlert('✅ Exportación completada');
+        }
+
+        function exportAllToExcel() {
+            const dayNamesMap = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const programados = docentes.filter(d => d.planificacion);
+
+            if (programados.length === 0) {
+                showAlert('⚠️ No hay docentes con planificación');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+
+            // Hoja resumen
+            const resumenData = [
+                ['PLANIFICACIÓN ACADÉMICA MULTI-DOCENTE 2026'],
+                [''],
+                ['Resumen General:'],
+                ['Total de Docentes:', programados.length],
+                [''],
+                ['Docente', 'Jornadas', 'Total Horas', 'Fecha Inicio', 'Fecha Fin']
+            ];
+
+            programados.forEach(d => {
+                resumenData.push([
+                    d.nombre,
+                    d.planificacion.numJornadas,
+                    d.planificacion.totalHoras,
+                    new Date(d.planificacion.startDate).toLocaleDateString('es-CO'),
+                    new Date(d.planificacion.endDate).toLocaleDateString('es-CO')
+                ]);
+            });
+
+            const wsResumen = XLSX.utils.aoa_to_sheet(resumenData);
+            XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen');
+
+            // Hoja por cada docente
+            programados.forEach(docente => {
+                const plan = docente.planificacion;
+                const docenteData = [
+                    [docente.nombre.toUpperCase()],
+                    [''],
+                    ['Jornadas:', plan.numJornadas],
+                    ['Total Horas:', plan.totalHours],
+                    ['Inicio:', new Date(plan.startDate).toLocaleDateString('es-CO')],
+                    ['Fin:', new Date(plan.endDate).toLocaleDateString('es-CO')],
+                    [''],
+                    ['Fecha', 'Día', 'Horas']
+                ];
+
+                Array.from(plan.workDays).sort().forEach(dateStr => {
+                    const date = new Date(dateStr);
+                    docenteData.push([
+                        date.toLocaleDateString('es-CO'),
+                        dayNamesMap[date.getDay()],
+                        plan.hoursPerDay
+                    ]);
+                });
+
+                const ws = XLSX.utils.aoa_to_sheet(docenteData);
+                const sheetName = docente.nombre.substring(0, 31);
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+
+            // Hoja de festivos
+            const festivosData = [
+                ['FESTIVOS NACIONALES 2026'],
+                [''],
+                ['Fecha', 'Festivo']
+            ];
+
+            Object.entries(holidays).forEach(([date, name]) => {
+                festivosData.push([
+                    new Date(date).toLocaleDateString('es-CO'),
+                    name
+                ]);
+            });
+
+            const wsFestivos = XLSX.utils.aoa_to_sheet(festivosData);
+            XLSX.utils.book_append_sheet(wb, wsFestivos, 'Festivos');
+
+            XLSX.writeFile(wb, 'planificacion-academica-completa-2026.xlsx');
+
+            showAlert('✅ Exportación completa exitosa');
+        }
+
+        function updateExportButtons() {
+            const hayProgramados = docentes.some(d => d.planificacion);
+            document.getElementById('exportAllBtn').disabled = !hayProgramados;
+        }
+
+        function showAlert(message) {
+            const alertBox = document.getElementById('alertBox');
+            const alertText = document.getElementById('alertText');
+            alertText.textContent = message;
+            alertBox.classList.add('show');
+
+            setTimeout(() => {
+                alertBox.classList.remove('show');
+            }, 4000);
+        }
+
+        // Navegación de vistas
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const view = btn.dataset.view;
+                
+                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                document.querySelectorAll('.calendar-view').forEach(v => v.classList.remove('active'));
+                
+                if (view === 'monthly') {
+                    document.getElementById('monthlyView').classList.add('active');
+                } else {
+                    document.getElementById('annualView').classList.add('active');
+                }
+            });
+        });
+
+        // Navegación de meses
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth = (currentMonth - 1 + 12) % 12;
+            document.getElementById('currentMonthName').textContent = monthNames[currentMonth];
+            renderMonthCalendar(currentMonth, 'singleCalendar');
+        });
+
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth = (currentMonth + 1) % 12;
+            document.getElementById('currentMonthName').textContent = monthNames[currentMonth];
+            renderMonthCalendar(currentMonth, 'singleCalendar');
+        });
+
+        // Inicializar
+        renderDocentesList();
+        renderCalendars();
+        renderDocenteLegend();
+        document.getElementById('startDate').value = '2026-01-13';
+    </script>
+</body>
+</html>
